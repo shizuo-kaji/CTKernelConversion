@@ -1,55 +1,150 @@
-Python code for converting sharp-kernel reconstructed CT images to soft-kernel images
-=============
+# CTKernelConversion
 
-This is a companion code for the paper
-- [Kernel Conversion for Robust Quantitative Measurements of Archived Chest Computed Tomography Using Deep Learning-Based Image-to-Image Translation](https://www.frontiersin.org/articles/10.3389/frai.2021.769557/abstract)
-by Naoya Tanabe, Shizuo Kaji, Hiroshi Shima, Yusuke Shiraishi, Tsuyoshi Oguma, Susumu Sato, Toyohiro Hirai,
-Frontiers in Artificial Intelligence Medicine and Public Health, DOI: 10.3389/frai.2021.769557
+PyTorch implementation for converting **sharp-kernel** reconstructed chest CT images into **soft-kernel** equivalents using deep learning-based image-to-image translation.
 
-The code is based on 
-- [Image-to-image translation by CNNs trained on paired data](https://github.com/shizuo-kaji/PairedImageTranslation) which is described in the paper
-- [*Overview of image-to-image translation using deep neural networks: denoising, super-resolution, modality-conversion, and reconstruction in medical imaging*](https://link.springer.com/article/10.1007/s12194-019-00520-y)
-by Shizuo Kaji and Satoshi Kida, Radiological Physics and Technology,  Volume 12, Issue 3 (2019), pp 235--248, [arXiv:1905.08603](https://arxiv.org/abs/1905.08603)
+This is the official companion repository for:
+> Naoya Tanabe, Shizuo Kaji (equal contribution), Hiroshi Shima, Yusuke Shiraishi, Tomoki Maetani, Tsuyoshi Oguma, Susumu Sato, and Toyohiro Hirai,
+> **Kernel Conversion for Robust Quantitative Measurements of Archived Chest Computed Tomography Using Deep Learning-Based Image-to-Image Translation**,
+> *Frontiers in Artificial Intelligence*, 4:769557 (2022). DOI: [10.3389/frai.2021.769557](https://doi.org/10.3389/frai.2021.769557)
 
-### Requirements
-- python 3: [Anaconda](https://anaconda.org) is recommended
-- chainer >= 7.2.0, chainercv, opecv, pydicom: install them by
+## What Changed in v2.0
+
+- **Migrated from legacy Chainer to PyTorch (`torch >= 2.0`)**: Runs on modern Python (3.9–3.13+), modern NVIDIA GPUs (CUDA), Apple Silicon (MPS), and CPU without needing Chainer/CuPy.
+- **Direct loading of original trained weights**: Reads the published Chainer `.npz` archives (`weights/enc_full.npz`, `weights/dec_full.npz`, `weights/enc_partial.npz`, `weights/dec_partial.npz`) directly into PyTorch with `< 1 HU` numerical difference from the original Chainer outputs.
+- **Single-command pipeline**: Combines the `full` model (`[-2048, 4000] HU`), `partial` model (`[-300, 300] HU`), and smooth HU-range fusion into a single CLI command (`ct-kernel-convert` or `python convert.py`).
+
+## Installation
+
+```bash
+git clone https://github.com/shizuo-kaji/CTKernelConversion.git
+cd CTKernelConversion
+pip install -e .
 ```
-pip install -U git+https://github.com/chainer/chainer.git
-pip install -U chainercv opencv-contrib-python pydicom
+
+To also run `demo.ipynb` or generate evaluation comparison plots (`--plot`):
+
+```bash
+pip install -e ".[plot]"
 ```
 
-(optional, but recommended)
-To use GPU, you have to install CUDA and CuPy.
-- CUDA: follow the instruction [here](https://docs.nvidia.com/cuda/index.html)
-- CuPy: follow the instruction [here](https://cupy.dev)
+## Quick Start
 
+Demo phantom DICOM slices (Aquilion PRIME, `FC51` sharp kernel vs `FC13` soft kernel) are provided under `examples/`:
 
-### How to use
-- Arrange DICOM files into the directory structure as in the following example:
-(phantom images are included as demo)
+```bash
+ct-kernel-convert -i examples/sharp_kernel -o converted --truth examples/soft_kernel
 ```
-sharp_kernel
-+-- patient1
-|   +-- patient1_001.dcm
-|   +-- patient1_002.dcm
-|   +-- ...
-+-- patient2
-|   +-- patient2_001.dcm
-|   +-- patient2_002.dcm
-|   +-- ...
-```
-- Execute the following commands from the terminal/command prompt:
-```
-    python convert.py -a args_partial -R sharp_kernel -o partial
-    python convert.py -a args_full -R sharp_kernel -o full
-    python dicom_overlay.py -i0 sharp_kernel -i1 full -i2 partial -o converted
-```
-- The first line creates a (temporary) directory named *partial* which contains converted images by the partial model (that is, CT values are cropped to -300 to 300 HU).
-- The second line creates a (temporary) directory named *full* which contains converted images by the full model.
-- The third line creates a directory named *converted* which contains the final converted images obtained by fusing the above two.
 
+Or run directly without installing the console script:
 
-## Licence
-MIT Licence
+```bash
+python convert.py -i examples/sharp_kernel -o converted --truth examples/soft_kernel
+```
 
+This preserves the directory structure of `examples/sharp_kernel` under `converted/`, converts all slices on GPU (or CPU automatically), and reports quantitative Mean Absolute Error (MAE) against `examples/soft_kernel`.
+
+### Phantom Benchmark
+
+Evaluating the 4 included phantom slices (`examples/sharp_kernel` vs `examples/soft_kernel`):
+
+| Slice | Sharp Input MAE (All / [-200, 200] HU) | Converted Fused MAE (All / [-200, 200] HU) |
+| :--- | :---: | :---: |
+| `phantom1/00000002.DCM` | 35.54 / 64.23 HU | 6.16 / 9.99 HU |
+| `phantom1/00000016.DCM` | 44.35 / 83.62 HU | 7.14 / 11.48 HU |
+| `phantom2/00000186.DCM` | 39.72 / 50.48 HU | 6.68 / 9.74 HU |
+| `phantom2/00000355.DCM` | 38.55 / 50.60 HU | 6.62 / 8.54 HU |
+
+## How Fusion Works
+
+Two UNet-ResNet generators are combined in Hounsfield Units (HU):
+1. **Full-range model** (`weights/*_full.npz`): trained with `[-2048, 4000] HU` clipping to cover lung parenchyma, air, and bone.
+2. **Partial-range model** (`weights/*_partial.npz`): trained with `[-300, 300] HU` clipping for higher fidelity in soft-tissue and airway walls.
+3. **Smooth blending**: blending weights are evaluated on the partial-model predicted intensity; inside `[-200, 200] HU` (with linear transition ramps of `±30 HU`), the partial model dominates, and outside that range, the full model dominates. Outside-FOV pixels (`-2048 HU` by default) are preserved verbatim.
+
+## CLI Options & JSON Configuration
+
+You can pass settings via CLI flags, a JSON config file (`-c / --config`), or both (explicit CLI flags override values in `config.json`):
+
+```bash
+# Run the full benchmark batch using the example JSON config
+ct-kernel-convert --config examples/config.json
+# or standalone without editable install:
+python convert.py --config examples/config.json
+
+# Override output folder and execution device from CLI
+ct-kernel-convert --config examples/config.json -o converted_cpu --device cpu
+```
+
+```text
+ct-kernel-convert -i <input> -o <output> [options]
+```
+
+- `-c, --config`: Path to a JSON configuration file (see [examples/config.json](examples/config.json)).
+- `-i, --input`: Input DICOM file or directory (searched recursively for `.dcm` / `.DCM`).
+- `-o, --output`: Output directory (preserves input subdirectory layout).
+- `--mode {fused,full,partial}`: Model mode (default: `fused`).
+- `--device {auto,cpu,cuda,mps,...}`: Execution device (default: `auto`).
+- `-b, --batch-size`: Inference batch size (default: `4`).
+- `--update-uid` / `--no-update-uid`: Assign fresh `SeriesInstanceUID` (per folder) and `SOPInstanceUID` (per slice) for PACS/viewer compatibility.
+- `--save-intermediate` / `--no-save-intermediate`: Save `full` and `partial` intermediate DICOMs under `<output>/_intermediate/`.
+- `-t, --truth`: Reference soft-kernel directory for MAE/RMSE evaluation.
+- `-p, --plot` / `--no-plot`: Save error histograms, difference maps, and HU histograms under `<output>/_plots/` (requires `--truth` and `matplotlib`).
+- `--summary-json`: Optional path to export per-slice and mean evaluation metrics as JSON.
+
+See [demo.ipynb](demo.ipynb) for an interactive walkthrough of the fusion curves, slice comparisons, and JSON batch configuration.
+
+## Python API
+
+```python
+from ct_kernel_conversion import KernelConverter
+
+converter = KernelConverter(mode="fused", device="auto")
+converter.convert_directory("path/to/sharp_dicoms", "path/to/output", batch_size=8)
+
+# Or convert a single 2D HU numpy array directly:
+# soft_hu = converter.convert_slice(sharp_hu)
+```
+
+## Repository Layout
+
+```text
+CTKernelConversion/
+├── ct_kernel_conversion/   # PyTorch package (model, fusion, DICOM I/O, pipeline, CLI)
+├── weights/                # Pretrained full & partial encoder/decoder .npz weights
+├── examples/               # Sample sharp/soft phantom DICOM slices and config.json
+├── tests/                  # Unit & end-to-end verification tests
+├── convert.py              # Standalone batch CLI script
+├── demo.ipynb              # Explanatory tutorial & runnable demo notebook
+├── pyproject.toml
+├── LICENSE
+└── README.md
+```
+
+## Running Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Citation
+
+If you use this software in your research, please cite:
+
+```bibtex
+@article{tanabe2022kernel,
+  title={Kernel Conversion for Robust Quantitative Measurements of Archived Chest Computed Tomography Using Deep Learning-Based Image-to-Image Translation},
+  author={Tanabe, Naoya and Kaji, Shizuo and Shima, Hiroshi and Shiraishi, Yusuke and Maetani, Tomoki and Oguma, Tsuyoshi and Sato, Susumu and Hirai, Toyohiro},
+  journal={Frontiers in Artificial Intelligence},
+  volume={4},
+  pages={769557},
+  year={2022},
+  doi={10.3389/frai.2021.769557}
+}
+```
+
+And the underlying image-to-image translation method:
+- Shizuo Kaji and Satoshi Kida, *Overview of image-to-image translation using deep neural networks: denoising, super-resolution, modality-conversion, and reconstruction in medical imaging*, Radiological Physics and Technology, 12(3), 235–248 (2019), [arXiv:1905.08603](https://arxiv.org/abs/1905.08603).
+
+## License
+
+MIT License (see [LICENSE](LICENSE)).

@@ -1,0 +1,18 @@
+{
+  "input": "examples/sharp_kernel",
+  "output": "output_converted",
+  "mode": "fused",
+  "device": "auto",
+  "batch_size": 4,
+  "lower": -200.0,
+  "upper": 200.0,
+  "transition_margin": 30.0,
+  "clip": [-1100.0, 1500.0],
+  "preserve_fov_value": -2048.0,
+  "no_preserve_fov": false,
+  "update_uid": false,
+  "save_intermediate": false,
+  "truth": "examples/soft_kernel",
+  "plot": true,
+  "summary_json": "output_converted/summary.json"
+}

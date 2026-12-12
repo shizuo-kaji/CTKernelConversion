@@ -127,3 +127,9 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Demo / conversion outputs
+converted/
+full/
+partial/
+output/
