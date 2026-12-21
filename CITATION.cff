@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this software in academic work, please cite the paper below."
+type: software
+title: "CTKernelConversion"
+authors:
+  - family-names: Kaji
+    given-names: Shizuo
+    orcid: "https://orcid.org/0000-0002-7856-6536"
+  - family-names: Tanabe
+    given-names: Naoya
+license: MIT
+repository-code: "https://github.com/shizuo-kaji/CTKernelConversion"
+preferred-citation:
+  type: article
+  title: "Kernel Conversion for Robust Quantitative Measurements of Archived Chest Computed Tomography Using Deep Learning-Based Image-to-Image Translation"
+  authors:
+    - family-names: Tanabe
+      given-names: Naoya
+    - family-names: Kaji
+      given-names: Shizuo
+      orcid: "https://orcid.org/0000-0002-7856-6536"
+    - family-names: Shima
+      given-names: Hiroshi
+    - family-names: Shiraishi
+      given-names: Yusuke
+    - family-names: Maetani
+      given-names: Tomoki
+    - family-names: Oguma
+      given-names: Tsuyoshi
+    - family-names: Sato
+      given-names: Susumu
+    - family-names: Hirai
+      given-names: Toyohiro
+  journal: "Frontiers in Artificial Intelligence"
+  volume: 4
+  start: "769557"
+  year: 2022
+  doi: "10.3389/frai.2021.769557"
