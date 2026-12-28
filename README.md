@@ -1,5 +1,10 @@
 # CTKernelConversion
 
+> **Interactive Web Demo (client-side, zero installation):** [https://shizuo-kaji.github.io/CTKernelConversion/](https://shizuo-kaji.github.io/CTKernelConversion/)  
+> Inspect sharp-kernel edge overshoot, correlated quantum noise, soft-kernel smoothing, 1D HU line profiles, and radial 2D FFT power spectra / MTF on a deterministic synthetic chest CT phantom (or your own local PNG/JPEG/WebP image, processed entirely in the browser). Note: the browser demo uses a linear Wiener / frequency-matched 2D FFT filter for pedagogy; the Python package below runs the trained PyTorch UNet-ResNet generators.
+
+![CTKernelConversion pipeline: sharp-kernel input through dual full-range and partial-range UNet-ResNet generators, smooth HU-range fusion, and soft-kernel output evaluation](docs/assets/scheme.svg)
+
 PyTorch implementation for converting **sharp-kernel** reconstructed chest CT images into **soft-kernel** equivalents using deep learning-based image-to-image translation.
 
 This is the official companion repository for:
@@ -109,10 +114,13 @@ converter.convert_directory("path/to/sharp_dicoms", "path/to/output", batch_size
 
 ```text
 CTKernelConversion/
+├── .github/workflows/      # GitHub Pages deployment workflow
 ├── ct_kernel_conversion/   # PyTorch package (model, fusion, DICOM I/O, pipeline, CLI)
+├── docs/                   # Zero-build interactive web demo & pipeline scheme SVG
 ├── weights/                # Pretrained full & partial encoder/decoder .npz weights
 ├── examples/               # Sample sharp/soft phantom DICOM slices and config.json
 ├── tests/                  # Unit & end-to-end verification tests
+├── CITATION.cff            # Citation metadata
 ├── convert.py              # Standalone batch CLI script
 ├── demo.ipynb              # Explanatory tutorial & runnable demo notebook
 ├── pyproject.toml
@@ -144,6 +152,10 @@ If you use this software in your research, please cite:
 
 And the underlying image-to-image translation method:
 - Shizuo Kaji and Satoshi Kida, *Overview of image-to-image translation using deep neural networks: denoising, super-resolution, modality-conversion, and reconstruction in medical imaging*, Radiological Physics and Technology, 12(3), 235–248 (2019), [arXiv:1905.08603](https://arxiv.org/abs/1905.08603).
+
+## AI Assistance
+
+Portions of the repository modernization, interactive browser demonstration under `docs/`, and pipeline diagram (`docs/assets/scheme.svg`) were prepared with AI coding assistance and reviewed by the repository maintainer.
 
 ## License
 

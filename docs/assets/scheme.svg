@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 315" width="960" height="315" role="img" aria-labelledby="scheme-title scheme-desc">
+  <title id="scheme-title">CTKernelConversion: Sharp-to-Soft CT Kernel Conversion Pipeline</title>
+  <desc id="scheme-desc">Diagram showing sharp-kernel CT input passed through dual full-range and partial-range UNet-ResNet generators, combined by smooth HU-range linear ramp fusion with FOV preservation, yielding soft-kernel equivalent CT output evaluated via MAE/RMSE, histograms, and difference maps.</desc>
+
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#486581"/>
+    </marker>
+    <marker id="arrow-sharp" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#b4432f"/>
+    </marker>
+    <marker id="arrow-soft" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0f5c78"/>
+    </marker>
+    <filter id="card-shadow" x="-3%" y="-4%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#1c242b" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Subtle outer frame -->
+  <rect x="0" y="0" width="960" height="315" rx="8" fill="#f6f7f9"/>
+  <rect x="0.75" y="0.75" width="958.5" height="313.5" rx="7.5" fill="none" stroke="#d8dee6" stroke-width="1.5"/>
+
+  <!-- Header bar -->
+  <text x="24" y="29" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700" fill="#1c242b">CTKernelConversion Pipeline — Dual-Range UNet-ResNet Translation &amp; HU Fusion</text>
+  <text x="936" y="29" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#52606d">Tanabe, Kaji et al. (2022) · Front. Artif. Intell. 4:769557</text>
+  <line x1="24" y1="40" x2="936" y2="40" stroke="#d8dee6" stroke-width="1"/>
+
+  <!-- STAGE 1: Sharp Input -->
+  <g filter="url(#card-shadow)">
+    <rect x="24" y="64" width="180" height="196" rx="6" fill="#ffffff" stroke="#b4432f" stroke-width="1.5"/>
+    <rect x="24" y="64" width="180" height="28" rx="6" fill="#b4432f"/>
+    <rect x="24" y="80" width="180" height="12" fill="#b4432f"/>
+    <text x="114" y="83" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">1. Sharp-Kernel Input</text>
+  </g>
+  <!-- Stylized CT axial icon (sharp) -->
+  <g transform="translate(52, 102)">
+    <rect x="0" y="0" width="124" height="72" rx="4" fill="#14191f"/>
+    <ellipse cx="62" cy="37" rx="46" ry="28" fill="#4f5963" stroke="#d9e2ec" stroke-width="1.2"/>
+    <ellipse cx="44" cy="36" rx="16" ry="18" fill="#1e2730"/>
+    <ellipse cx="80" cy="36" rx="16" ry="18" fill="#1e2730"/>
+    <circle cx="62" cy="34" r="9" fill="#5a6570"/>
+    <circle cx="42" cy="31" r="2.2" fill="#e6edf3"/>
+    <circle cx="84" cy="40" r="2.5" fill="#e6edf3"/>
+    <circle cx="77" cy="27" r="3.4" fill="none" stroke="#e6edf3" stroke-width="1.4"/>
+    <!-- Subtle noise speckles -->
+    <g fill="#f0f4f8" opacity="0.55">
+      <circle cx="36" cy="28" r="0.8"/><circle cx="49" cy="44" r="0.8"/><circle cx="39" cy="45" r="0.7"/>
+      <circle cx="73" cy="42" r="0.8"/><circle cx="87" cy="29" r="0.8"/><circle cx="79" cy="48" r="0.7"/>
+      <circle cx="52" cy="26" r="0.7"/><circle cx="91" cy="36" r="0.8"/><circle cx="33" cy="38" r="0.7"/>
+    </g>
+    <!-- Mini edge-overshoot profile inset -->
+    <path d="M 10 64 L 38 64 L 44 68 L 51 54 L 58 63 L 78 63 L 84 67 L 91 55 L 98 64 L 114 64" fill="none" stroke="#f08069" stroke-width="1.4"/>
+  </g>
+  <text x="114" y="196" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#1c242b">DICOM / HU Slice</text>
+  <text x="114" y="213" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#52606d">e.g. FC51 sharp-kernel CT</text>
+  <text x="114" y="232" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#b4432f">Edge overshoot &amp; high-freq. noise</text>
+  <text x="114" y="248" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#52606d">FOV mask: −2048 HU</text>
+
+  <!-- Branching arrows Stage 1 -> Stage 2 -->
+  <path d="M 204 160 L 228 160 L 228 112 L 248 112" fill="none" stroke="#486581" stroke-width="1.7" marker-end="url(#arrow-slate)"/>
+  <path d="M 204 160 L 228 160 L 228 212 L 248 212" fill="none" stroke="#486581" stroke-width="1.7" marker-end="url(#arrow-slate)"/>
+
+  <!-- STAGE 2: Dual UNet-ResNet Generators -->
+  <!-- Full-range box -->
+  <g filter="url(#card-shadow)">
+    <rect x="252" y="64" width="224" height="92" rx="6" fill="#ffffff" stroke="#b4432f" stroke-width="1.3"/>
+    <rect x="252" y="64" width="8" height="92" rx="3" fill="#b4432f"/>
+  </g>
+  <text x="272" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#1c242b">2a. Full-Range UNet-ResNet</text>
+  <text x="272" y="100" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" fill="#b4432f">clip: [−2048, 4000] HU · *_full.npz</text>
+  <!-- Mini UNet icon -->
+  <g transform="translate(272, 110)">
+    <rect x="0" y="2" width="12" height="32" rx="1.5" fill="#f2d5cf" stroke="#b4432f" stroke-width="0.9"/>
+    <rect x="17" y="8" width="12" height="26" rx="1.5" fill="#f2d5cf" stroke="#b4432f" stroke-width="0.9"/>
+    <rect x="34" y="14" width="16" height="20" rx="1.5" fill="#b4432f"/>
+    <rect x="55" y="8" width="12" height="26" rx="1.5" fill="#f2d5cf" stroke="#b4432f" stroke-width="0.9"/>
+    <rect x="72" y="2" width="12" height="32" rx="1.5" fill="#f2d5cf" stroke="#b4432f" stroke-width="0.9"/>
+    <path d="M 12 6 L 72 6" stroke="#829ab1" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <path d="M 29 12 L 55 12" stroke="#829ab1" stroke-width="0.8" stroke-dasharray="2 2"/>
+  </g>
+  <text x="366" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">5 enc + 4 dec ResBlocks</text>
+  <text x="366" y="139" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">Lung, air &amp; cortical bone</text>
+
+  <!-- Partial-range box -->
+  <g filter="url(#card-shadow)">
+    <rect x="252" y="168" width="224" height="92" rx="6" fill="#ffffff" stroke="#0f5c78" stroke-width="1.3"/>
+    <rect x="252" y="168" width="8" height="92" rx="3" fill="#0f5c78"/>
+  </g>
+  <text x="272" y="188" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#1c242b">2b. Partial-Range UNet-ResNet</text>
+  <text x="272" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" fill="#0f5c78">clip: [−300, 300] HU · *_partial.npz</text>
+  <!-- Mini UNet icon -->
+  <g transform="translate(272, 214)">
+    <rect x="0" y="2" width="12" height="32" rx="1.5" fill="#d0e5ec" stroke="#0f5c78" stroke-width="0.9"/>
+    <rect x="17" y="8" width="12" height="26" rx="1.5" fill="#d0e5ec" stroke="#0f5c78" stroke-width="0.9"/>
+    <rect x="34" y="14" width="16" height="20" rx="1.5" fill="#0f5c78"/>
+    <rect x="55" y="8" width="12" height="26" rx="1.5" fill="#d0e5ec" stroke="#0f5c78" stroke-width="0.9"/>
+    <rect x="72" y="2" width="12" height="32" rx="1.5" fill="#d0e5ec" stroke="#0f5c78" stroke-width="0.9"/>
+    <path d="M 12 6 L 72 6" stroke="#829ab1" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <path d="M 29 12 L 55 12" stroke="#829ab1" stroke-width="0.8" stroke-dasharray="2 2"/>
+  </g>
+  <text x="366" y="228" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">Same backbone (PyTorch)</text>
+  <text x="366" y="243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">Soft tissue &amp; airway walls</text>
+
+  <!-- Arrows Stage 2 -> Stage 3 -->
+  <path d="M 476 112 L 502 112 L 502 150 L 516 150" fill="none" stroke="#b4432f" stroke-width="1.7" marker-end="url(#arrow-sharp)"/>
+  <path d="M 476 212 L 502 212 L 502 174 L 516 174" fill="none" stroke="#0f5c78" stroke-width="1.7" marker-end="url(#arrow-soft)"/>
+
+  <!-- STAGE 3: HU-Range Fusion -->
+  <g filter="url(#card-shadow)">
+    <rect x="520" y="64" width="196" height="196" rx="6" fill="#ffffff" stroke="#334e68" stroke-width="1.5"/>
+    <rect x="520" y="64" width="196" height="28" rx="6" fill="#334e68"/>
+    <rect x="520" y="80" width="196" height="12" fill="#334e68"/>
+    <text x="618" y="83" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">3. Smooth HU-Range Fusion</text>
+  </g>
+  <!-- Mini trapezoid curve -->
+  <g transform="translate(536, 106)">
+    <rect x="0" y="0" width="164" height="72" rx="3" fill="#f8fafc" stroke="#d8dee6" stroke-width="1"/>
+    <rect x="44" y="10" width="76" height="44" fill="#0f5c78" opacity="0.09"/>
+    <line x1="12" y1="54" x2="152" y2="54" stroke="#8795a1" stroke-width="0.9"/>
+    <line x1="12" y1="10" x2="152" y2="10" stroke="#e3e8ee" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <!-- w_full curve -->
+    <polyline points="12,12 36,12 52,52 112,52 128,12 152,12" fill="none" stroke="#b4432f" stroke-width="1.8"/>
+    <!-- w_partial curve -->
+    <polyline points="12,52 36,52 52,12 112,12 128,52 152,52" fill="none" stroke="#0f5c78" stroke-width="1.8"/>
+    <text x="44" y="66" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#52606d">−200</text>
+    <text x="82" y="66" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#52606d">0 HU</text>
+    <text x="120" y="66" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#52606d">+200</text>
+    <text x="16" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#b4432f">w_full</text>
+    <text x="82" y="24" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#0f5c78">w_part</text>
+  </g>
+  <text x="618" y="198" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#1c242b">w_full·I_full + w_part·I_part</text>
+  <text x="618" y="216" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#52606d">Ramp margin: ±30 HU</text>
+  <text x="618" y="232" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#52606d">Output clip: [−1100, 1500] HU</text>
+  <text x="618" y="248" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#52606d">fusion.py:weight_img_two</text>
+
+  <!-- Arrow Stage 3 -> Stage 4 -->
+  <path d="M 716 162 L 750 162" fill="none" stroke="#0f5c78" stroke-width="1.8" marker-end="url(#arrow-soft)"/>
+
+  <!-- STAGE 4: Soft Output & Evaluation -->
+  <g filter="url(#card-shadow)">
+    <rect x="754" y="64" width="182" height="196" rx="6" fill="#ffffff" stroke="#0f5c78" stroke-width="1.5"/>
+    <rect x="754" y="64" width="182" height="28" rx="6" fill="#0f5c78"/>
+    <rect x="754" y="80" width="182" height="12" fill="#0f5c78"/>
+    <text x="845" y="83" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">4. Soft Output &amp; Evaluation</text>
+  </g>
+  <!-- Stylized CT axial icon (soft) + mini MTF comparison -->
+  <g transform="translate(783, 102)">
+    <rect x="0" y="0" width="124" height="72" rx="4" fill="#14191f"/>
+    <ellipse cx="62" cy="37" rx="46" ry="28" fill="#55616d"/>
+    <ellipse cx="44" cy="36" rx="16" ry="18" fill="#232e38"/>
+    <ellipse cx="80" cy="36" rx="16" ry="18" fill="#232e38"/>
+    <circle cx="62" cy="34" r="9" fill="#5f6b77"/>
+    <circle cx="42" cy="31" r="2.2" fill="#d0dae2"/>
+    <circle cx="84" cy="40" r="2.5" fill="#d0dae2"/>
+    <circle cx="77" cy="27" r="3.4" fill="none" stroke="#cfd9e1" stroke-width="1.5"/>
+    <!-- Smooth edge profile inset -->
+    <path d="M 10 64 L 41 64 C 46 64 47 56 51 56 C 55 56 56 63 62 63 L 80 63 C 85 63 87 57 91 57 C 95 57 96 64 101 64 L 114 64" fill="none" stroke="#7ec8de" stroke-width="1.6"/>
+  </g>
+  <text x="845" y="196" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#1c242b">Soft-Kernel Equivalent</text>
+  <text x="845" y="214" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" fill="#0f5c78">MAE: 39.5 → 6.7 HU*</text>
+  <text x="845" y="232" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">DICOM export · optional UID update</text>
+  <text x="845" y="248" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">MAE / RMSE, histograms, diff maps</text>
+
+  <!-- Bottom note strip -->
+  <text x="24" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" fill="#52606d">* Mean across the 4 bundled Aquilion PRIME phantom slices (FC51 sharp → FC13 soft): All-slice MAE 39.54 → 6.65 HU; [−200, 200] HU MAE 62.23 → 9.94 HU.</text>
+  <text x="24" y="302" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.6" fill="#6c7a86">Browser demo (docs/) substitutes a linear Wiener frequency-matched 2D FFT filter on a synthetic chest phantom for pedagogical spectral inspection.</text>
+</svg>

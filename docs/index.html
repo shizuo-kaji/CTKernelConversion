@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CTKernelConversion — Sharp-to-Soft CT Kernel Demo</title>
+    <meta
+      name="description"
+      content="Interactive client-side spatial and frequency-domain demonstration of sharp-to-soft CT kernel conversion on a synthetic chest phantom in Hounsfield Units."
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-name">CTKernelConversion</span>
+          <span class="brand-sub" data-i18n="brandSub">
+            Tanabe, Kaji et al. (2022) · Frontiers in Artificial Intelligence
+          </span>
+        </div>
+        <div class="topbar-actions">
+          <a
+            class="top-link"
+            href="https://doi.org/10.3389/frai.2021.769557"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="paperLink"
+          >Paper (DOI)</a>
+          <a
+            class="top-link"
+            href="https://github.com/shizuo-kaji/CTKernelConversion"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="repoLink"
+          >GitHub Repository</a>
+          <div class="lang-switch" role="group" aria-label="Language switch">
+            <button id="lang-en" class="lang-btn active" type="button" aria-pressed="true">EN</button>
+            <button id="lang-ja" class="lang-btn" type="button" aria-pressed="false">日本語</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1 data-i18n="heroTitle">CT Kernel Conversion: Spatial &amp; Frequency-Domain Demonstration</h1>
+        <p data-i18n="heroLead">
+          Interactive inspection of sharp-kernel edge overshoot, correlated quantum noise, soft-kernel smoothing, and frequency-matched conversion on a deterministic synthetic 2D chest CT phantom in Hounsfield Units (HU).
+        </p>
+        <p class="hero-note" data-i18n="heroNote">
+          Note: This browser demonstration executes exact client-side radix-2 2D FFT filtering (linear Wiener / frequency-matched conversion) for pedagogy and spectral inspection. In the companion Python package (ct_kernel_conversion), paired full-range and partial-range UNet-ResNet generators perform non-linear, spatially adaptive sharp-to-soft DICOM translation.
+        </p>
+      </section>
+
+      <div class="main-grid">
+        <!-- Left column: Interactive CT Viewer -->
+        <section class="card" aria-labelledby="viewer-heading">
+          <div class="card-header">
+            <h2 id="viewer-heading" data-i18n="viewerHeading">Comparison Viewer</h2>
+            <div class="seg-group" role="group" aria-label="View mode">
+              <button class="seg-btn active" type="button" data-view="curtain" aria-pressed="true" data-i18n="viewCurtain">Curtain Split</button>
+              <button class="seg-btn" type="button" data-view="side" aria-pressed="false" data-i18n="viewSide">Side-by-Side</button>
+              <button class="seg-btn" type="button" data-view="diff" aria-pressed="false" data-i18n="viewDiff">|Sharp − Output|</button>
+            </div>
+          </div>
+
+          <div class="viewer-wrap">
+            <canvas id="viewer-canvas" width="512" height="512"></canvas>
+          </div>
+
+          <p class="hint" data-i18n="labelCurtainHint">
+            Drag divider to compare · Click/drag image to move profile line
+          </p>
+
+          <div id="external-banner" class="external-banner" hidden>
+            <span id="external-name"></span>
+            <button id="btn-reset-phantom" class="chip-btn reset" type="button" data-i18n="resetPhantom">
+              Reset Synthetic Phantom
+            </button>
+          </div>
+
+          <div class="control-row" id="diff-scale-group" hidden style="margin-top: 10px">
+            <div class="control-label-line">
+              <label for="slider-diff-scale" data-i18n="metricDiffScale">Diff Scale</label>
+              <span id="val-diff-scale" class="control-val">220 HU</span>
+            </div>
+            <input id="slider-diff-scale" type="range" min="40" max="600" step="10" value="220" />
+          </div>
+
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Load local slice image"
+          >
+            <div class="drop-title" data-i18n="dropTitle">Load Local Slice Image (Optional)</div>
+            <div class="drop-desc" data-i18n="dropDesc">
+              Drop PNG, JPEG, or WebP here, or click to select. Center-cropped and resampled to 256×256 locally in your browser; nothing is transmitted.
+            </div>
+            <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          </div>
+          <div id="drop-error" class="drop-error" hidden></div>
+        </section>
+
+        <!-- Right column: Parameters, Window presets, Metrics -->
+        <div>
+          <section class="card" aria-labelledby="controls-heading">
+            <h2 id="controls-heading" data-i18n="controlsHeading">Kernel &amp; Filter Parameters</h2>
+
+            <span class="sub-control-label" data-i18n="targetLabel">Right Panel / Output</span>
+            <div class="seg-group" role="group" aria-label="Output target">
+              <button class="seg-btn active" type="button" data-target="wiener" aria-pressed="true" data-i18n="targetWiener">Wiener Matched</button>
+              <button id="target-soft" class="seg-btn" type="button" data-target="soft" aria-pressed="false" data-i18n="targetSoft">Soft Reference</button>
+              <button id="target-phantom" class="seg-btn" type="button" data-target="phantom" aria-pressed="false" data-i18n="targetPhantom">True Phantom</button>
+            </div>
+
+            <span class="sub-control-label" data-i18n="windowLabel">Display Window (W / L)</span>
+            <div class="seg-group" role="group" aria-label="Window preset">
+              <button class="seg-btn active" type="button" data-window="lung" aria-pressed="true" data-i18n="windowLung">Lung (1500 / −600)</button>
+              <button class="seg-btn" type="button" data-window="mediastinum" aria-pressed="false" data-i18n="windowMed">Mediastinum (400 / 40)</button>
+              <button class="seg-btn" type="button" data-window="full" aria-pressed="false" data-i18n="windowFull">Full (2600 / 200)</button>
+              <button id="window-gray" class="seg-btn" type="button" data-window="gray" aria-pressed="false" data-i18n="windowGray" hidden>Auto (0–255)</button>
+            </div>
+
+            <div class="control-row" style="margin-top: 14px">
+              <div class="control-label-line">
+                <label for="slider-sharp-gain" data-i18n="sharpGainLabel">Sharp-Kernel Edge Gain</label>
+                <span id="val-sharp-gain" class="control-val">1.15</span>
+              </div>
+              <input id="slider-sharp-gain" type="range" min="0.0" max="2.2" step="0.05" value="1.15" />
+            </div>
+
+            <div class="control-row" id="noise-control-group">
+              <div class="control-label-line">
+                <label for="slider-noise" data-i18n="noiseLevelLabel">Quantum Noise (HU RMS @ gain 1.15)</label>
+                <span id="val-noise" class="control-val">35 HU</span>
+              </div>
+              <input id="slider-noise" type="range" min="0" max="80" step="1" value="35" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-line">
+                <label for="slider-sigma-soft" data-i18n="sigmaSoftLabel">Target Soft Bandwidth σ</label>
+                <span id="val-sigma-soft" class="control-val">0.20 cycles/px</span>
+              </div>
+              <input id="slider-sigma-soft" type="range" min="0.10" max="0.38" step="0.01" value="0.20" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-line">
+                <label for="slider-lambda" data-i18n="lambdaLabel">Wiener Regularization λ</label>
+                <span id="val-lambda" class="control-val">0.080</span>
+              </div>
+              <input id="slider-lambda" type="range" min="0.005" max="0.500" step="0.005" value="0.08" />
+            </div>
+
+            <div class="formula-box" aria-label="Wiener frequency matching filter formula">
+              <span>
+                <i>W</i>(<i>r</i>) =
+                <span class="frac">
+                  <span class="num"><i>H</i><sub>soft</sub>(<i>r</i>) · <i>H</i><sub>sharp</sub>(<i>r</i>)</span>
+                  <span class="den"><i>H</i><sub>sharp</sub>(<i>r</i>)<sup>2</sup> + <i>λ</i>(<i>r</i>)</span>
+                </span>
+              </span>
+              <span>
+                <i>H</i><sub>eff</sub>(<i>r</i>) = <i>H</i><sub>sharp</sub>(<i>r</i>) · <i>W</i>(<i>r</i>)
+              </span>
+              <span>
+                <i>λ</i>(<i>r</i>) = 2<i>λ</i>(<i>r</i> / 0.5)<sup>2</sup>
+              </span>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="metrics-heading">
+            <h2 id="metrics-heading" data-i18n="metricsHeading">Quantitative Agreement (vs. Soft Reference)</h2>
+            <p id="metrics-note" class="hint" hidden data-i18n="metricsExternalNote">
+              No ground-truth soft reference is available for a user-supplied image; showing difference relative to the input slice.
+            </p>
+            <table class="data-table" style="margin-top: 8px">
+              <thead>
+                <tr>
+                  <th data-i18n="tableComparison">Comparison</th>
+                  <th data-i18n="metricMaeAll">MAE (All)</th>
+                  <th data-i18n="metricMaeMid">MAE [−200, 200] HU</th>
+                  <th data-i18n="metricRmse">RMSE</th>
+                  <th data-i18n="metricMaxAbs">Max |Δ|</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-sharp">
+                  <td id="metric-row-sharp-label" data-i18n="metricSharpVsSoft">Sharp vs. Soft Ref.</td>
+                  <td id="m-sharp-mae-all">—</td>
+                  <td id="m-sharp-mae-mid">—</td>
+                  <td id="m-sharp-rmse">—</td>
+                  <td id="m-sharp-max">—</td>
+                </tr>
+                <tr id="metric-row-conv" class="row-conv">
+                  <td data-i18n="metricConvVsSoft">Wiener vs. Soft Ref.</td>
+                  <td id="m-conv-mae-all">—</td>
+                  <td id="m-conv-mae-mid">—</td>
+                  <td id="m-conv-rmse">—</td>
+                  <td id="m-conv-max">—</td>
+                </tr>
+                <tr id="metric-row-clean">
+                  <td data-i18n="metricConvVsClean">Wiener vs. Clean Soft</td>
+                  <td id="m-clean-mae-all">—</td>
+                  <td id="m-clean-mae-mid">—</td>
+                  <td id="m-clean-rmse">—</td>
+                  <td id="m-clean-max">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <p id="metrics-lambda-note" class="hint" data-i18n="metricsLambdaNote">
+              Same-noise soft ref. shares the noise realization with Sharp (so λ = 0 matches it exactly); noise-free soft target H_soft·P reveals the bias–variance minimum at nonzero λ.
+            </p>
+            <p class="hint" data-i18n="disclaimerSynthetic">
+              The canvas above uses only a synthetic mathematical phantom (elliptical thorax, ribs, spine, lungs, pulmonary vessels, bronchial walls, and ground-glass patch). No patient or clinical DICOM images are bundled in docs/.
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <!-- Secondary grid: Line Profile & Radial FFT / MTF -->
+      <div class="secondary-grid">
+        <section class="card" aria-labelledby="profile-heading">
+          <div class="card-header">
+            <h2 id="profile-heading" data-i18n="profileHeading">1D Line Profile</h2>
+            <div class="seg-group" role="group" aria-label="Profile orientation">
+              <button class="seg-btn active" type="button" data-orient="h" aria-pressed="true" data-i18n="orientH">Horizontal</button>
+              <button class="seg-btn" type="button" data-orient="v" aria-pressed="false" data-i18n="orientV">Vertical</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="profile-canvas" width="520" height="225"></canvas>
+          </div>
+          <div id="profile-legend" class="legend-row"></div>
+
+          <div class="control-row" style="margin-top: 8px">
+            <div class="control-label-line">
+              <label for="slider-profile-pos" data-i18n="profilePos">Line Position</label>
+              <span id="val-profile-pos" class="control-val">166 px</span>
+            </div>
+            <input id="slider-profile-pos" type="range" min="0" max="255" step="1" value="166" />
+          </div>
+
+          <div class="chip-row" role="group" aria-label="Anatomical landmarks">
+            <button class="chip-btn" type="button" data-landmark="rib" data-i18n="landmarkRib">Rib Cortex</button>
+            <button class="chip-btn" type="button" data-landmark="bronchus" data-i18n="landmarkBronchus">Bronchial Wall</button>
+            <button class="chip-btn" type="button" data-landmark="vessel" data-i18n="landmarkVessel">Pulmonary Vessel</button>
+            <button class="chip-btn" type="button" data-landmark="ggo" data-i18n="landmarkGgo">GGO Patch</button>
+          </div>
+
+          <div class="stat-strip">
+            <div class="stat-item"><span id="prof-overshoot-label" data-i18n="profileOvershoot">Max Edge Δ (Sharp − Soft)</span><strong id="prof-overshoot-val">—</strong></div>
+            <div class="stat-item"><span data-i18n="profilePeakSharp">Sharp Peak</span><strong id="prof-peak-sharp-val">—</strong></div>
+            <div class="stat-item"><span id="prof-peak-soft-label" data-i18n="profilePeakSoft">Soft Peak</span><strong id="prof-peak-soft-val">—</strong></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="spectrum-heading">
+          <div class="card-header">
+            <h2 id="spectrum-heading" data-i18n="spectrumHeading">Radial 2D FFT Power Spectrum &amp; MTF</h2>
+            <div class="seg-group" role="group" aria-label="Spectrum view">
+              <button class="seg-btn active" type="button" data-spec-tab="psd" aria-pressed="true" data-i18n="specTabPsd">Power Spectrum (PSD)</button>
+              <button class="seg-btn" type="button" data-spec-tab="mtf" aria-pressed="false" data-i18n="specTabMtf">Transfer Functions (MTF)</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="spectrum-canvas" width="520" height="225"></canvas>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px">
+            <div id="spec-legend" class="legend-row" style="margin-top: 0"></div>
+            <label class="checkbox-label">
+              <input id="chk-hann" type="checkbox" checked />
+              <span data-i18n="specHannLabel">2D Hann Window</span>
+            </label>
+          </div>
+          <p id="spec-note" class="hint" data-i18n="specNote">
+            Mid-high frequencies (0.15–0.40 cycles/px) separate edge enhancement and amplified ramp quantum noise from the low-pass soft-kernel attenuation.
+          </p>
+        </section>
+      </div>
+
+      <!-- Fusion Curve & Pipeline Overview -->
+      <div class="secondary-grid">
+        <section class="card" aria-labelledby="fusion-heading">
+          <h2 id="fusion-heading" data-i18n="fusionHeading">Deep-Model HU-Range Fusion (ct_kernel_conversion/fusion.py)</h2>
+          <p class="hint" style="margin-top: 6px; margin-bottom: 8px" data-i18n="fusionDesc">
+            In the Python package, two UNet-ResNet generators are combined by smooth linear ramps on the partial-model intensity: the partial model ([−300, 300] HU) dominates soft tissue and airway walls in [−200, 200] HU, while the full model ([−2048, 4000] HU) dominates lung parenchyma, air, and bone. Outside-FOV pixels (−2048 HU) are preserved verbatim.
+          </p>
+          <div class="chart-wrap">
+            <canvas id="fusion-canvas" width="460" height="148"></canvas>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch swatch-sharp"></span><span data-i18n="fusionFullLabel">w_full (Full-Range Model)</span></span>
+            <span class="legend-item"><span class="legend-swatch swatch-wiener"></span><span data-i18n="fusionPartLabel">w_partial (Partial-Range Model)</span></span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="method-heading">
+          <h2 id="method-heading" data-i18n="methodHeading">Model &amp; Phantom Benchmark Context</h2>
+          <p class="hint" style="margin-top: 6px; margin-bottom: 6px" data-i18n="benchCaption">
+            Package benchmark (README.md) on 4 Aquilion PRIME phantom DICOM slices (FC51 sharp → FC13 soft):
+          </p>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="benchSlice">Slice</th>
+                <th data-i18n="benchSharpMae">Sharp MAE (All / [−200, 200] HU)</th>
+                <th data-i18n="benchConvMae">Converted Fused MAE (All / [−200, 200] HU)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>phantom1/00000002.DCM</code></td>
+                <td>35.54 / 64.23 HU</td>
+                <td>6.16 / 9.99 HU</td>
+              </tr>
+              <tr>
+                <td><code>phantom1/00000016.DCM</code></td>
+                <td>44.35 / 83.62 HU</td>
+                <td>7.14 / 11.48 HU</td>
+              </tr>
+              <tr>
+                <td><code>phantom2/00000186.DCM</code></td>
+                <td>39.72 / 50.48 HU</td>
+                <td>6.68 / 9.74 HU</td>
+              </tr>
+              <tr>
+                <td><code>phantom2/00000355.DCM</code></td>
+                <td>38.55 / 50.60 HU</td>
+                <td>6.62 / 8.54 HU</td>
+              </tr>
+            </tbody>
+          </table>
+          <img
+            class="scheme-preview"
+            src="assets/scheme.svg"
+            alt="CTKernelConversion pipeline diagram showing sharp-kernel input, full-range and partial-range UNet-ResNet generators, smooth HU-range fusion, and soft-kernel output evaluation"
+          />
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer" data-i18n="footerText">
+      MIT License · Source code and pretrained PyTorch weights at github.com/shizuo-kaji/CTKernelConversion
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
